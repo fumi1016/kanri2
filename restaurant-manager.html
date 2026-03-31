@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>レストランマネージャー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f11;
+  --surface: #1a1a1f;
+  --surface2: #242429;
+  --surface3: #2e2e35;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0ede8;
+  --text2: #a09d97;
+  --text3: #6b6864;
+  --accent: #ff6b35;
+  --accent2: #ff8c5c;
+  --green: #4ade80;
+  --green2: #166534;
+  --red: #f87171;
+  --red2: #7f1d1d;
+  --amber: #fbbf24;
+  --blue: #60a5fa;
+  --teal: #2dd4bf;
+  --navy: #1e3a5f;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Noto Sans JP', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: var(--sans); }
+input, select, textarea { font-family: var(--sans); }
+
+/* ── Layout ─────────────────────────────────────────────── */
+.shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  width: 220px; flex-shrink: 0; background: var(--surface);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-logo {
+  padding: 20px 16px 16px; border-bottom: 1px solid var(--border);
+}
+.sidebar-logo h1 {
+  font-size: 1rem; font-weight: 900; color: var(--accent);
+  letter-spacing: -0.5px; line-height: 1.2;
+}
+.sidebar-logo span { font-size: 0.65rem; color: var(--text3); font-weight: 400; letter-spacing: 0.5px; }
+.store-selector {
+  margin: 12px; padding: 8px 10px; background: var(--surface2);
+  border-radius: var(--radius); border: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.store-selector:hover { border-color: var(--border2); }
+.store-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.store-name { font-size: 0.78rem; font-weight: 700; flex: 1; }
+.store-caret { font-size: 0.6rem; color: var(--text3); }
+nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section { padding: 8px 16px 4px; font-size: 0.6rem; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; font-size: 0.82rem; font-weight: 500;
+  color: var(--text2); cursor: pointer; transition: all 0.1s;
+  border-radius: 6px; margin: 1px 8px;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(255,107,53,0.15); color: var(--accent); font-weight: 700; }
+.nav-icon { font-size: 0.9rem; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; background: var(--accent); color: #fff;
+  font-size: 0.6rem; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+}
+.sidebar-footer {
+  padding: 12px; border-top: 1px solid var(--border);
+  font-size: 0.72rem; color: var(--text3);
+}
+.sidebar-footer strong { color: var(--text2); }
+
+/* Main */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0; position: sticky; top: 0; z-index: 10;
+}
+.topbar-title { font-size: 1rem; font-weight: 900; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-date { font-size: 0.75rem; color: var(--text3); font-family: var(--mono); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius); font-size: 0.8rem; font-weight: 700;
+  border: none; transition: all 0.15s;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--text2); }
+.btn-outline:hover { background: var(--surface2); color: var(--text); }
+.btn-ghost { background: transparent; border: none; color: var(--text3); padding: 7px 10px; }
+.btn-ghost:hover { color: var(--text); }
+.btn-sm { padding: 5px 10px; font-size: 0.72rem; }
+.btn-danger { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+.btn-danger:hover { background: rgba(248,113,113,0.25); }
+.btn-success { background: rgba(74,222,128,0.15); color: var(--green); border: 1px solid rgba(74,222,128,0.25); }
+.btn-success:hover { background: rgba(74,222,128,0.25); }
+
+.content { padding: 24px; flex: 1; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+.tab-btn {
+  padding: 10px 20px; font-size: 0.82rem; font-weight: 700;
+  background: none; border: none; color: var(--text3); cursor: pointer;
+  border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* KPI grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px; position: relative; overflow: hidden;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--kpi-color, var(--accent));
+}
+.kpi-label { font-size: 0.65rem; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+.kpi-value { font-size: 1.6rem; font-weight: 900; line-height: 1; font-family: var(--mono); }
+.kpi-sub { font-size: 0.68rem; color: var(--text3); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+.kpi-sub .up { color: var(--green); font-weight: 700; }
+.kpi-sub .dn { color: var(--red); font-weight: 700; }
+
+/* Cards */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface2);
+}
+.card-title { font-size: 0.82rem; font-weight: 700; }
+.card-body { padding: 16px; }
+
+/* Tables */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th {
+  text-align: left; font-size: 0.65rem; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.6px; padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tbl td { padding: 9px 12px; font-size: 0.82rem; border-bottom: 1px solid var(--border); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: rgba(255,255,255,0.02); }
+.tbl .mono { font-family: var(--mono); font-size: 0.78rem; }
+
+/* Grid layouts */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 1100px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 800px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .sidebar { width: 60px; }
+  .sidebar-logo span, .nav-item span { display: none; }
+}
+
+/* Form */
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+.form-input {
+  width: 100%; padding: 8px 12px; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: 0.85rem; transition: border-color 0.15s;
+  font-family: var(--sans);
+}
+.form-input:focus { outline: none; border-color: var(--accent); }
+.form-select {
+  width: 100%; padding: 8px 12px; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: 0.85rem; appearance: none; cursor: pointer;
+  font-family: var(--sans);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* Badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 20px; font-size: 0.65rem; font-weight: 700;
+}
+.badge-green { background: rgba(74,222,128,0.15); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+.badge-red { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+.badge-amber { background: rgba(251,191,36,0.15); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+.badge-blue { background: rgba(96,165,250,0.15); color: var(--blue); border: 1px solid rgba(96,165,250,0.2); }
+.badge-gray { background: var(--surface3); color: var(--text2); border: 1px solid var(--border); }
+.badge-accent { background: rgba(255,107,53,0.15); color: var(--accent); border: 1px solid rgba(255,107,53,0.2); }
+
+/* Progress bar */
+.progress-bar { height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+}
+.modal-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title { font-size: 0.95rem; font-weight: 900; }
+.modal-body { padding: 20px; }
+.modal-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Toast */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  padding: 10px 16px; border-radius: var(--radius); font-size: 0.82rem; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  animation: toastIn 0.25s ease;
+}
+.toast-success { background: #14532d; border: 1px solid #166534; color: #4ade80; }
+.toast-error { background: #7f1d1d; border: 1px solid #991b1b; color: #fca5a5; }
+.toast-info { background: #1e3a5f; border: 1px solid #1d4ed8; color: #93c5fd; }
+@keyframes toastIn { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Chart */
+.mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 60px; }
+.mini-bar { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.7; min-width: 6px; transition: opacity 0.2s; cursor: default; }
+.mini-bar:hover { opacity: 1; }
+.chart-labels { display: flex; gap: 4px; margin-top: 4px; }
+.chart-label { flex: 1; text-align: center; font-size: 0.58rem; color: var(--text3); }
+
+/* Shift calendar */
+.shift-grid { display: grid; grid-template-columns: 100px repeat(7, 1fr); gap: 2px; }
+.shift-header { font-size: 0.68rem; font-weight: 700; text-align: center; padding: 6px 4px; color: var(--text3); }
+.shift-name { font-size: 0.78rem; font-weight: 600; padding: 6px 8px; display: flex; align-items: center; gap: 6px; }
+.shift-cell {
+  height: 36px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700; cursor: pointer; border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.shift-cell.morning { background: rgba(251,191,36,0.15); color: var(--amber); border-color: rgba(251,191,36,0.2); }
+.shift-cell.evening { background: rgba(96,165,250,0.15); color: var(--blue); border-color: rgba(96,165,250,0.2); }
+.shift-cell.full { background: rgba(74,222,128,0.15); color: var(--green); border-color: rgba(74,222,128,0.2); }
+.shift-cell.off { background: var(--surface2); color: var(--text3); }
+.shift-cell:hover { filter: brightness(1.2); }
+
+/* Avatar */
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; flex-shrink: 0; }
+
+/* Divider */
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+/* Page sections */
+.page { display: none; }
+.page.active { display: block; }
+
+/* Inventory bar */
+.inv-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.inv-row:last-child { border-bottom: none; }
+.inv-name { font-weight: 600; flex: 1; }
+.inv-stock { font-family: var(--mono); font-size: 0.78rem; min-width: 70px; text-align: right; }
+.inv-bar-wrap { width: 100px; }
+.inv-actions { display: flex; gap: 4px; }
+
+/* Summary row */
+.summary-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; font-size: 0.82rem; border-bottom: 1px solid var(--border);
+}
+.summary-row:last-child { border-bottom: none; }
+.summary-row.total { font-weight: 700; font-size: 0.88rem; color: var(--accent); padding-top: 12px; }
+
+/* Alert bar */
+.alert { padding: 10px 14px; border-radius: var(--radius); font-size: 0.8rem; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.alert-red { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.25); color: var(--red); }
+.alert-amber { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.25); color: var(--amber); }
+
+/* Empty state */
+.empty { text-align: center; padding: 40px; color: var(--text3); font-size: 0.85rem; }
+.empty .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>飲食店<br>マネージャー</h1>
+    <span>Restaurant Pro v1.0</span>
+  </div>
+  <div class="store-selector">
+    <span class="store-dot"></span>
+    <span class="store-name">本店</span>
+    <span class="store-caret">▾</span>
+  </div>
+  <nav>
+    <div class="nav-section">ダッシュボード</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">📊</span><span>概要</span>
+    </div>
+    <div class="nav-section">売上管理</div>
+    <div class="nav-item" onclick="showPage('sales')">
+      <span class="nav-icon">💴</span><span>売上・日報</span>
+    </div>
+    <div class="nav-item" onclick="showPage('report')">
+      <span class="nav-icon">📈</span><span>月次レポート</span>
+    </div>
+    <div class="nav-section">シフト管理</div>
+    <div class="nav-item" onclick="showPage('shift')">
+      <span class="nav-icon">📅</span><span>シフト表</span>
+    </div>
+    <div class="nav-item" onclick="showPage('timecard')">
+      <span class="nav-icon">⏱</span><span>勤怠記録</span>
+    </div>
+    <div class="nav-section">在庫・食材</div>
+    <div class="nav-item" onclick="showPage('inventory')">
+      <span class="nav-icon">🥩</span><span>在庫管理</span>
+      <span class="nav-badge" id="inv-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="showPage('order')">
+      <span class="nav-icon">📦</span><span>発注管理</span>
+    </div>
+    <div class="nav-section">スタッフ</div>
+    <div class="nav-item" onclick="showPage('staff')">
+      <span class="nav-icon">👥</span><span>スタッフ管理</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <strong id="today-date"></strong><br>
+    最終更新: <span id="last-update"></span>
+  </div>
+</aside>
+
+<!-- Main content -->
+<div class="main">
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">ダッシュボード</div>
+    <div class="topbar-right">
+      <span class="topbar-date" id="clock"></span>
+      <button class="btn btn-primary btn-sm" id="topbar-action" onclick="handleTopbarAction()">
+        <span>＋ 売上入力</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Pages -->
+  <div class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <!-- KPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--kpi-color: var(--green);">
+          <div class="kpi-label">本日売上</div>
+          <div class="kpi-value" id="kpi-today-sales">¥0</div>
+          <div class="kpi-sub" id="kpi-today-sub">目標: ¥150,000</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--blue);">
+          <div class="kpi-label">今月累計</div>
+          <div class="kpi-value" id="kpi-month-sales">¥0</div>
+          <div class="kpi-sub">目標達成率: <span id="kpi-month-rate" class="up">—</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--amber);">
+          <div class="kpi-label">客数（本日）</div>
+          <div class="kpi-value" id="kpi-customers">0</div>
+          <div class="kpi-sub">平均単価: <span id="kpi-avg-price">¥0</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--accent);">
+          <div class="kpi-label">人件費率</div>
+          <div class="kpi-value" id="kpi-labor-rate">0%</div>
+          <div class="kpi-sub">今月: <span id="kpi-labor-sub">—</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--teal);">
+          <div class="kpi-label">在庫アラート</div>
+          <div class="kpi-value" id="kpi-inv-alert">3</div>
+          <div class="kpi-sub">要発注アイテム</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--red);">
+          <div class="kpi-label">本日出勤</div>
+          <div class="kpi-value" id="kpi-on-duty">4</div>
+          <div class="kpi-sub">シフト予定: 5名</div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div id="dashboard-alerts"></div>
+
+      <!-- Two column -->
+      <div class="grid-2" style="margin-bottom:16px;">
+        <!-- Weekly chart -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">週間売上推移</span>
+            <span style="font-size:0.72rem;color:var(--text3)">（直近7日）</span>
+          </div>
+          <div class="card-body">
+            <div class="mini-chart" id="weekly-chart"></div>
+            <div class="chart-labels" id="weekly-labels"></div>
+          </div>
+        </div>
+        <!-- Recent sales -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">直近の売上記録</span>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('sales')">一覧 →</button>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="tbl">
+              <thead><tr>
+                <th>日付</th><th>売上</th><th>客数</th><th>担当</th>
+              </tr></thead>
+              <tbody id="recent-sales-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three column -->
+      <div class="grid-3">
+        <!-- Shift today -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">本日のシフト</span>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('shift')">編集 →</button>
+          </div>
+          <div class="card-body" id="today-shift-body"></div>
+        </div>
+        <!-- Low inventory -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">在庫アラート</span>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('inventory')">詳細 →</button>
+          </div>
+          <div class="card-body" id="inv-alert-body"></div>
+        </div>
+        <!-- Top menu -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">メニュー別売上（今月）</span>
+          </div>
+          <div class="card-body" id="menu-sales-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SALES ===== -->
+    <div class="page" id="page-sales">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <span class="card-title">売上・日報入力</span>
+          <button class="btn btn-primary btn-sm" onclick="openSalesModal()">＋ 新規入力</button>
+        </div>
+        <div class="card-body">
+          <div class="form-row" style="margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">期間（開始）</label>
+              <input type="date" class="form-input" id="filter-from">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">期間（終了）</label>
+              <input type="date" class="form-input" id="filter-to">
+            </div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="renderSalesTable()">絞り込み</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">売上一覧</span>
+          <span id="sales-count-label" style="font-size:0.72rem;color:var(--text3);"></span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead><tr>
+              <th>日付</th><th>曜日</th><th>売上（税込）</th><th>客数</th><th>平均単価</th>
+              <th>ランチ</th><th>ディナー</th><th>担当</th><th>メモ</th><th>操作</th>
+            </tr></thead>
+            <tbody id="sales-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== REPORT ===== -->
+    <div class="page" id="page-report">
+      <div class="kpi-grid" id="report-kpi"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">月別売上グラフ</span></div>
+          <div class="card-body">
+            <div class="mini-chart" id="monthly-chart" style="height:80px;"></div>
+            <div class="chart-labels" id="monthly-labels"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">費用内訳</span></div>
+          <div class="card-body" id="cost-breakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SHIFT ===== -->
+    <div class="page" id="page-shift">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <span class="card-title">シフト表</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-outline btn-sm" onclick="prevWeek()">◀ 前週</button>
+            <span id="shift-week-label" style="font-size:0.82rem;font-weight:700;min-width:160px;text-align:center;"></span>
+            <button class="btn btn-outline btn-sm" onclick="nextWeek()">次週 ▶</button>
+            <button class="btn btn-primary btn-sm" onclick="openShiftModal()">＋ 追加</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="shift-grid-wrapper"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">週次集計</span></div>
+          <div class="card-body" id="shift-summary-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">シフト凡例</span></div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;gap:10px;"><div class="shift-cell morning" style="width:60px;height:28px;">AM</div><span>ランチ（10:00-15:00）</span></div>
+              <div style="display:flex;align-items:center;gap:10px;"><div class="shift-cell evening" style="width:60px;height:28px;">PM</div><span>ディナー（17:00-22:00）</span></div>
+              <div style="display:flex;align-items:center;gap:10px;"><div class="shift-cell full" style="width:60px;height:28px;">ALL</div><span>通し（10:00-22:00）</span></div>
+              <div style="display:flex;align-items:center;gap:10px;"><div class="shift-cell off" style="width:60px;height:28px;">OFF</div><span>休み</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TIMECARD ===== -->
+    <div class="page" id="page-timecard">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <span class="card-title">打刻</span>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="form-group" style="margin-bottom:0;min-width:140px;">
+              <label class="form-label">スタッフ</label>
+              <select class="form-select" id="tc-staff"></select>
+            </div>
+            <button class="btn btn-success" onclick="clockIn()">出勤</button>
+            <button class="btn btn-danger" onclick="clockOut()">退勤</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">勤怠記録（今月）</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead><tr>
+              <th>日付</th><th>スタッフ</th><th>出勤</th><th>退勤</th><th>実働</th><th>時給</th><th>小計</th>
+            </tr></thead>
+            <tbody id="timecard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== INVENTORY ===== -->
+    <div class="page" id="page-inventory">
+      <div id="inv-alerts-area"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">在庫一覧</span>
+            <button class="btn btn-primary btn-sm" onclick="openInvModal()">＋ 追加</button>
+          </div>
+          <div class="card-body" id="inventory-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">使用量記録</span></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">食材</label>
+              <select class="form-select" id="usage-item"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">使用量</label>
+              <input type="number" class="form-input" id="usage-amount" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">日付</label>
+              <input type="date" class="form-input" id="usage-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">メモ</label>
+              <input type="text" class="form-input" id="usage-memo" placeholder="例：ランチタイム使用分">
+            </div>
+            <button class="btn btn-primary" onclick="recordUsage()">使用量を記録</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ORDER ===== -->
+    <div class="page" id="page-order">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">発注リスト</span>
+            <button class="btn btn-primary btn-sm" onclick="openOrderModal()">＋ 発注作成</button>
+          </div>
+          <div class="card-body" id="order-list-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">要発注アイテム</span></div>
+          <div class="card-body" id="reorder-suggestion"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== STAFF ===== -->
+    <div class="page" id="page-staff">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <span class="card-title">スタッフ一覧</span>
+          <button class="btn btn-primary btn-sm" onclick="openStaffModal()">＋ 追加</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead><tr>
+              <th>名前</th><th>役職</th><th>雇用形態</th><th>時給</th><th>月間労働時間</th><th>連絡先</th><th>ステータス</th><th>操作</th>
+            </tr></thead>
+            <tbody id="staff-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">人件費サマリー（今月）</span></div>
+          <div class="card-body" id="staff-cost-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">スタッフ別労働時間</span></div>
+          <div class="card-body" id="staff-hours-body"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- Modals -->
+<div id="modal-overlay" class="modal-overlay" style="display:none;" onclick="closeAllModals(event)">
+  <!-- Sales modal -->
+  <div class="modal" id="modal-sales" style="display:none;" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <span class="modal-title">売上・日報入力</span>
+      <button class="btn btn-ghost" onclick="closeAllModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">日付</label>
+          <input type="date" class="form-input" id="s-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">担当者</label>
+          <select class="form-select" id="s-staff"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">売上合計（税込）¥</label>
+          <input type="number" class="form-input" id="s-total" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">客数</label>
+          <input type="number" class="form-input" id="s-customers" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ランチ売上 ¥</label>
+          <input type="number" class="form-input" id="s-lunch" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ディナー売上 ¥</label>
+          <input type="number" class="form-input" id="s-dinner" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">現金</label>
+          <input type="number" class="form-input" id="s-cash" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">カード</label>
+          <input type="number" class="form-input" id="s-card" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">その他</label>
+          <input type="number" class="form-input" id="s-other" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">メモ・特記事項</label>
+        <textarea class="form-input" id="s-memo" rows="2" placeholder="特記事項があれば入力..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeAllModals()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveSales()">保存</button>
+    </div>
+  </div>
+
+  <!-- Shift modal -->
+  <div class="modal" id="modal-shift" style="display:none;" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <span class="modal-title">シフト追加・編集</span>
+      <button class="btn btn-ghost" onclick="closeAllModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">スタッフ</label>
+          <select class="form-select" id="sh-staff"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">日付</label>
+          <input type="date" class="form-input" id="sh-date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">シフト種別</label>
+        <select class="form-select" id="sh-type">
+          <option value="morning">ランチ（AM）</option>
+          <option value="evening">ディナー（PM）</option>
+          <option value="full">通し（ALL）</option>
+          <option value="off">休み（OFF）</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">出勤時間</label>
+          <input type="time" class="form-input" id="sh-start" value="10:00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">退勤時間</label>
+          <input type="time" class="form-input" id="sh-end" value="15:00">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeAllModals()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveShift()">保存</button>
+    </div>
+  </div>
+
+  <!-- Inventory modal -->
+  <div class="modal" id="modal-inv" style="display:none;" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <span class="modal-title">食材・在庫追加</span>
+      <button class="btn btn-ghost" onclick="closeAllModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">食材名</label>
+          <input type="text" class="form-input" id="inv-name" placeholder="例：豚バラ肉">
+        </div>
+        <div class="form-group">
+          <label class="form-label">カテゴリ</label>
+          <select class="form-select" id="inv-cat">
+            <option>肉類</option><option>魚介類</option><option>野菜</option>
+            <option>調味料</option><option>飲料</option><option>その他</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">現在在庫</label>
+          <input type="number" class="form-input" id="inv-stock" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">単位</label>
+          <select class="form-select" id="inv-unit">
+            <option>kg</option><option>g</option><option>L</option>
+            <option>本</option><option>個</option><option>袋</option><option>箱</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">発注点</label>
+          <input type="number" class="form-input" id="inv-reorder" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">単価 ¥</label>
+          <input type="number" class="form-input" id="inv-price" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">仕入れ先</label>
+          <input type="text" class="form-input" id="inv-supplier" placeholder="例：〇〇食品">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeAllModals()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveInventory()">保存</button>
+    </div>
+  </div>
+
+  <!-- Staff modal -->
+  <div class="modal" id="modal-staff" style="display:none;" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <span class="modal-title">スタッフ追加</span>
+      <button class="btn btn-ghost" onclick="closeAllModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">名前</label>
+          <input type="text" class="form-input" id="st-name" placeholder="田中 太郎">
+        </div>
+        <div class="form-group">
+          <label class="form-label">役職</label>
+          <select class="form-select" id="st-role">
+            <option>店長</option><option>副店長</option><option>社員</option>
+            <option>アルバイト</option><option>パート</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">時給 ¥</label>
+          <input type="number" class="form-input" id="st-wage" placeholder="1200">
+        </div>
+        <div class="form-group">
+          <label class="form-label">電話番号</label>
+          <input type="text" class="form-input" id="st-phone" placeholder="090-0000-0000">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">雇用形態</label>
+        <select class="form-select" id="st-type">
+          <option>正社員</option><option>アルバイト</option><option>パート</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeAllModals()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveStaff()">保存</button>
+    </div>
+  </div>
+
+  <!-- Order modal -->
+  <div class="modal" id="modal-order" style="display:none;" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <span class="modal-title">発注作成</span>
+      <button class="btn btn-ghost" onclick="closeAllModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">食材</label>
+          <select class="form-select" id="ord-item"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">発注数量</label>
+          <input type="number" class="form-input" id="ord-qty" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">発注先</label>
+          <input type="text" class="form-input" id="ord-supplier" placeholder="仕入れ先名">
+        </div>
+        <div class="form-group">
+          <label class="form-label">納品希望日</label>
+          <input type="date" class="form-input" id="ord-delivery">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeAllModals()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveOrder()">発注する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ================================================================
+// DATA STORE
+// ================================================================
+let store = {
+  staff: [
+    { id:1, name:'山田 花子', role:'店長', type:'正社員', wage:1500, phone:'090-1234-5678', active:true, hours:120 },
+    { id:2, name:'鈴木 一郎', role:'社員', type:'正社員', wage:1300, phone:'090-2345-6789', active:true, hours:88 },
+    { id:3, name:'田中 美咲', role:'アルバイト', type:'アルバイト', wage:1100, phone:'090-3456-7890', active:true, hours:60 },
+    { id:4, name:'佐藤 健', role:'アルバイト', type:'アルバイト', wage:1050, phone:'090-4567-8901', active:true, hours:72 },
+    { id:5, name:'伊藤 さくら', role:'パート', type:'パート', wage:1000, phone:'090-5678-9012', active:false, hours:40 },
+  ],
+  sales: [
+    { id:1, date:'2026-03-16', total:182000, customers:48, lunch:72000, dinner:110000, cash:65000, card:117000, other:0, staff:'山田 花子', memo:'週末、好調' },
+    { id:2, date:'2026-03-15', total:155000, customers:42, lunch:65000, dinner:90000, cash:55000, card:100000, other:0, staff:'鈴木 一郎', memo:'' },
+    { id:3, date:'2026-03-14', total:168000, customers:45, lunch:68000, dinner:100000, cash:60000, card:108000, other:0, staff:'山田 花子', memo:'' },
+    { id:4, date:'2026-03-13', total:140000, customers:38, lunch:55000, dinner:85000, cash:50000, card:90000, other:0, staff:'田中 美咲', memo:'雨天で客少なめ' },
+    { id:5, date:'2026-03-12', total:195000, customers:52, lunch:80000, dinner:115000, cash:70000, card:125000, other:0, staff:'山田 花子', memo:'宴会1件あり' },
+    { id:6, date:'2026-03-11', total:172000, customers:46, lunch:70000, dinner:102000, cash:62000, card:110000, other:0, staff:'鈴木 一郎', memo:'' },
+    { id:7, date:'2026-03-10', total:158000, customers:43, lunch:62000, dinner:96000, cash:57000, card:101000, other:0, staff:'山田 花子', memo:'' },
+    { id:8, date:'2026-03-09', total:145000, customers:39, lunch:58000, dinner:87000, cash:52000, card:93000, other:0, staff:'鈴木 一郎', memo:'' },
+    { id:9, date:'2026-03-08', total:178000, customers:47, lunch:74000, dinner:104000, cash:64000, card:114000, other:0, staff:'山田 花子', memo:'' },
+    { id:10, date:'2026-03-07', total:160000, customers:43, lunch:65000, dinner:95000, cash:58000, card:102000, other:0, staff:'田中 美咲', memo:'' },
+  ],
+  inventory: [
+    { id:1, name:'豚バラ肉', cat:'肉類', stock:3.2, unit:'kg', reorderAt:5, price:1200, supplier:'丸善食品', lastUpdated:'2026-03-16' },
+    { id:2, name:'鶏もも肉', cat:'肉類', stock:8.5, unit:'kg', reorderAt:10, price:900, supplier:'丸善食品', lastUpdated:'2026-03-16' },
+    { id:3, name:'牛ロース', cat:'肉類', stock:2.1, unit:'kg', reorderAt:4, price:3500, supplier:'丸善食品', lastUpdated:'2026-03-15' },
+    { id:4, name:'玉ねぎ', cat:'野菜', stock:12, unit:'kg', reorderAt:8, price:200, supplier:'青果市場', lastUpdated:'2026-03-16' },
+    { id:5, name:'キャベツ', cat:'野菜', stock:4, unit:'個', reorderAt:6, price:150, supplier:'青果市場', lastUpdated:'2026-03-16' },
+    { id:6, name:'じゃがいも', cat:'野菜', stock:7, unit:'kg', reorderAt:5, price:180, supplier:'青果市場', lastUpdated:'2026-03-15' },
+    { id:7, name:'醤油', cat:'調味料', stock:3, unit:'本', reorderAt:4, price:650, supplier:'業務スーパー', lastUpdated:'2026-03-14' },
+    { id:8, name:'サラダ油', cat:'調味料', stock:1, unit:'本', reorderAt:3, price:800, supplier:'業務スーパー', lastUpdated:'2026-03-13' },
+    { id:9, name:'ビール（中瓶）', cat:'飲料', stock:48, unit:'本', reorderAt:24, price:280, supplier:'酒卸センター', lastUpdated:'2026-03-16' },
+    { id:10, name:'日本酒', cat:'飲料', stock:6, unit:'本', reorderAt:6, price:1800, supplier:'酒卸センター', lastUpdated:'2026-03-15' },
+  ],
+  shifts: [
+    { id:1, staffId:1, date:'2026-03-16', type:'full', start:'10:00', end:'22:00' },
+    { id:2, staffId:2, date:'2026-03-16', type:'morning', start:'10:00', end:'15:00' },
+    { id:3, staffId:3, date:'2026-03-16', type:'evening', start:'17:00', end:'22:00' },
+    { id:4, staffId:4, date:'2026-03-16', type:'morning', start:'10:00', end:'15:00' },
+    { id:5, staffId:5, date:'2026-03-16', type:'off', start:'', end:'' },
+    { id:6, staffId:1, date:'2026-03-15', type:'full', start:'10:00', end:'22:00' },
+    { id:7, staffId:2, date:'2026-03-15', type:'full', start:'10:00', end:'22:00' },
+    { id:8, staffId:3, date:'2026-03-15', type:'off', start:'', end:'' },
+    { id:9, staffId:4, date:'2026-03-15', type:'evening', start:'17:00', end:'22:00' },
+    { id:10, staffId:1, date:'2026-03-17', type:'full', start:'10:00', end:'22:00' },
+    { id:11, staffId:2, date:'2026-03-17', type:'morning', start:'10:00', end:'15:00' },
+    { id:12, staffId:3, date:'2026-03-17', type:'full', start:'10:00', end:'22:00' },
+    { id:13, staffId:1, date:'2026-03-18', type:'full', start:'10:00', end:'22:00' },
+    { id:14, staffId:4, date:'2026-03-18', type:'full', start:'10:00', end:'22:00' },
+    { id:15, staffId:2, date:'2026-03-18', type:'off', start:'', end:'' },
+    { id:16, staffId:1, date:'2026-03-19', type:'morning', start:'10:00', end:'15:00' },
+    { id:17, staffId:3, date:'2026-03-19', type:'evening', start:'17:00', end:'22:00' },
+    { id:18, staffId:2, date:'2026-03-19', type:'full', start:'10:00', end:'22:00' },
+    { id:19, staffId:1, date:'2026-03-20', type:'full', start:'10:00', end:'22:00' },
+    { id:20, staffId:4, date:'2026-03-20', type:'morning', start:'10:00', end:'15:00' },
+    { id:21, staffId:1, date:'2026-03-21', type:'off', start:'', end:'' },
+    { id:22, staffId:2, date:'2026-03-21', type:'full', start:'10:00', end:'22:00' },
+    { id:23, staffId:3, date:'2026-03-21', type:'morning', start:'10:00', end:'15:00' },
+  ],
+  timecards: [
+    { id:1, staffId:1, date:'2026-03-16', clockIn:'09:55', clockOut:'22:05' },
+    { id:2, staffId:2, date:'2026-03-16', clockIn:'09:58', clockOut:'15:10' },
+    { id:3, staffId:3, date:'2026-03-16', clockIn:'17:02', clockOut:null },
+    { id:4, staffId:4, date:'2026-03-16', clockIn:'10:01', clockOut:'15:05' },
+    { id:5, staffId:1, date:'2026-03-15', clockIn:'09:52', clockOut:'22:15' },
+    { id:6, staffId:2, date:'2026-03-15', clockIn:'09:59', clockOut:'22:00' },
+    { id:7, staffId:4, date:'2026-03-15', clockIn:'17:00', clockOut:'22:08' },
+  ],
+  orders: [
+    { id:1, itemId:3, qty:5, unit:'kg', supplier:'丸善食品', delivery:'2026-03-18', status:'pending', ordered:'2026-03-16' },
+    { id:2, itemId:8, qty:4, unit:'本', supplier:'業務スーパー', delivery:'2026-03-17', status:'ordered', ordered:'2026-03-15' },
+    { id:3, itemId:1, qty:10, unit:'kg', supplier:'丸善食品', delivery:'2026-03-19', status:'delivered', ordered:'2026-03-14' },
+  ],
+  menuSales: [
+    { name:'ランチセット', sales:580000, count:1250 },
+    { name:'ディナーコース', sales:420000, count:380 },
+    { name:'アラカルト', sales:310000, count:620 },
+    { name:'ドリンク', sales:185000, count:1800 },
+    { name:'デザート', sales:95000, count:540 },
+  ],
+  nextId: 100,
+};
+
+// ================================================================
+// UTILITIES
+// ================================================================
+const dayNames = ['日','月','火','水','木','金','土'];
+const today = '2026-03-16';
+
+function getToday() { return today; }
+
+function fmt(n) { return Number(n).toLocaleString('ja-JP'); }
+function yen(n) { return '¥' + fmt(Math.round(n)); }
+
+function getStaff(id) { return store.staff.find(s => s.id === id); }
+function getInv(id) { return store.inventory.find(i => i.id === id); }
+
+function getDayName(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return dayNames[d.getDay()];
+}
+
+function getWeekDates(refDate) {
+  const d = new Date(refDate + 'T00:00:00');
+  const dow = d.getDay();
+  const mon = new Date(d);
+  mon.setDate(d.getDate() - ((dow + 6) % 7));
+  return Array.from({length:7}, (_,i) => {
+    const dd = new Date(mon);
+    dd.setDate(mon.getDate() + i);
+    return dd.toISOString().slice(0,10);
+  });
+}
+
+function avatarColor(name) {
+  const colors = ['#ff6b35','#4ade80','#60a5fa','#fbbf24','#2dd4bf','#a78bfa','#f472b6'];
+  let h = 0;
+  for(const c of name) h = (h*31 + c.charCodeAt(0)) % colors.length;
+  return colors[Math.abs(h)];
+}
+
+// ================================================================
+// CLOCK & DATE
+// ================================================================
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+(function() {
+  const d = new Date('2026-03-16');
+  document.getElementById('today-date').textContent = `${d.getMonth()+1}/${d.getDate()}（${dayNames[d.getDay()]}）`;
+  document.getElementById('last-update').textContent = '09:30';
+})();
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+let currentPage = 'dashboard';
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById('page-' + page);
+  if(el) el.classList.add('active');
+  const nav = document.querySelector(`.nav-item[onclick="showPage('${page}')"]`);
+  if(nav) nav.classList.add('active');
+  currentPage = page;
+
+  const titles = {
+    dashboard:'ダッシュボード', sales:'売上・日報管理', report:'月次レポート',
+    shift:'シフト管理', timecard:'勤怠記録', inventory:'在庫管理',
+    order:'発注管理', staff:'スタッフ管理'
+  };
+  const actions = {
+    dashboard:'＋ 売上入力', sales:'＋ 売上入力', report:'',
+    shift:'＋ シフト追加', timecard:'打刻する', inventory:'＋ 食材追加',
+    order:'＋ 発注作成', staff:'＋ スタッフ追加'
+  };
+  document.getElementById('page-title').textContent = titles[page] || page;
+  const btn = document.getElementById('topbar-action');
+  btn.querySelector('span').textContent = actions[page] || '新規';
+  btn.style.display = actions[page] ? '' : 'none';
+
+  renderPage(page);
+}
+
+function handleTopbarAction() {
+  const acts = {
+    dashboard: openSalesModal, sales: openSalesModal, shift: openShiftModal,
+    inventory: openInvModal, order: openOrderModal, staff: openStaffModal
+  };
+  if(acts[currentPage]) acts[currentPage]();
+}
+
+function renderPage(page) {
+  switch(page) {
+    case 'dashboard': renderDashboard(); break;
+    case 'sales': renderSalesTable(); break;
+    case 'report': renderReport(); break;
+    case 'shift': renderShift(); break;
+    case 'timecard': renderTimecard(); break;
+    case 'inventory': renderInventory(); break;
+    case 'order': renderOrder(); break;
+    case 'staff': renderStaff(); break;
+  }
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+function renderDashboard() {
+  const todaySales = store.sales.find(s => s.date === today);
+  const target = 150000;
+  const monthTarget = 4500000;
+
+  const kpiTodaySales = document.getElementById('kpi-today-sales');
+  if(todaySales) {
+    kpiTodaySales.textContent = yen(todaySales.total);
+    const rate = (todaySales.total / target * 100).toFixed(0);
+    document.getElementById('kpi-today-sub').innerHTML = `目標: ${yen(target)} <span class="${todaySales.total >= target ? 'up' : 'dn'}">(${rate}%)</span>`;
+  }
+
+  const monthSales = store.sales
+    .filter(s => s.date.startsWith('2026-03'))
+    .reduce((a,s) => a + s.total, 0);
+  document.getElementById('kpi-month-sales').textContent = yen(monthSales);
+  const monthRate = (monthSales / monthTarget * 100).toFixed(1);
+  document.getElementById('kpi-month-rate').textContent = monthRate + '%';
+  document.getElementById('kpi-month-rate').className = monthSales >= monthTarget*0.7 ? 'up' : 'dn';
+
+  if(todaySales) {
+    document.getElementById('kpi-customers').textContent = todaySales.customers;
+    document.getElementById('kpi-avg-price').textContent = yen(Math.round(todaySales.total / todaySales.customers));
+  }
+
+  const monthLaborCost = store.staff.reduce((a,s) => a + s.wage * s.hours, 0);
+  const laborRate = monthSales > 0 ? (monthLaborCost / monthSales * 100).toFixed(1) : 0;
+  document.getElementById('kpi-labor-rate').textContent = laborRate + '%';
+  document.getElementById('kpi-labor-sub').innerHTML = `${yen(monthLaborCost)} <span class="${laborRate <= 30 ? 'up' : 'dn'}">${laborRate <= 30 ? '適正' : '要注意'}</span>`;
+
+  // Alerts
+  const alertsEl = document.getElementById('dashboard-alerts');
+  const lowInv = store.inventory.filter(i => i.stock <= i.reorderAt);
+  let alertsH = '';
+  if(lowInv.length > 0) alertsH += `<div class="alert alert-amber">⚠ 在庫が少ない食材が ${lowInv.length} 件あります: ${lowInv.map(i=>i.name).join('、')}</div>`;
+  const pendingOrders = store.orders.filter(o => o.status === 'ordered');
+  if(pendingOrders.length > 0) alertsH += `<div class="alert alert-blue" style="background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.25);color:var(--blue);">📦 発注中の在庫が ${pendingOrders.length} 件あります</div>`;
+  alertsEl.innerHTML = alertsH;
+
+  // Weekly chart
+  const last7 = [];
+  for(let i=6; i>=0; i--) {
+    const d = new Date('2026-03-16'); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().slice(0,10);
+    const s = store.sales.find(x => x.date === ds);
+    last7.push({ date:ds, total: s ? s.total : 0 });
+  }
+  const maxSale = Math.max(...last7.map(d => d.total), 1);
+  const chartEl = document.getElementById('weekly-chart');
+  chartEl.innerHTML = last7.map((d,i) => {
+    const h = Math.round((d.total / maxSale) * 100);
+    const isToday = d.date === today;
+    return `<div class="mini-bar" style="height:${h}%;${isToday?'background:var(--green);opacity:1':'background:var(--accent)'}" title="${d.date}: ${yen(d.total)}"></div>`;
+  }).join('');
+  document.getElementById('weekly-labels').innerHTML = last7.map(d => {
+    const n = getDayName(d.date);
+    return `<div class="chart-label">${n}</div>`;
+  }).join('');
+
+  // Recent sales
+  const recent = [...store.sales].sort((a,b) => b.date.localeCompare(a.date)).slice(0,5);
+  document.getElementById('recent-sales-tbody').innerHTML = recent.map(s =>
+    `<tr>
+      <td>${s.date.slice(5)}</td>
+      <td><span class="mono">${yen(s.total)}</span></td>
+      <td>${s.customers}名</td>
+      <td>${s.staff}</td>
+    </tr>`
+  ).join('');
+
+  // Today shift
+  const todayShifts = store.shifts.filter(sh => sh.date === today);
+  let shiftH = '';
+  if(todayShifts.length === 0) shiftH = '<div class="empty"><div>シフトなし</div></div>';
+  else {
+    shiftH = todayShifts.map(sh => {
+      const st = getStaff(sh.staffId);
+      if(!st) return '';
+      const clsMap = { morning:'badge-amber', evening:'badge-blue', full:'badge-green', off:'badge-gray' };
+      const labelMap = { morning:'AM', evening:'PM', full:'ALL', off:'OFF' };
+      return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">
+        <div class="avatar" style="background:${avatarColor(st.name)};color:#fff;">${st.name[0]}</div>
+        <span style="flex:1;font-size:0.82rem;font-weight:600;">${st.name}</span>
+        <span class="badge ${clsMap[sh.type]}">${labelMap[sh.type]}</span>
+        ${sh.start ? `<span style="font-size:0.7rem;color:var(--text3);">${sh.start}-${sh.end}</span>` : ''}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('today-shift-body').innerHTML = shiftH;
+
+  // Inventory alerts
+  const invAlerts = store.inventory.filter(i => i.stock <= i.reorderAt);
+  let invH = '';
+  if(invAlerts.length === 0) invH = '<div class="empty"><div>在庫問題なし ✓</div></div>';
+  else invAlerts.slice(0,5).forEach(i => {
+    const pct = Math.min((i.stock / i.reorderAt) * 100, 100);
+    const color = pct <= 50 ? 'var(--red)' : 'var(--amber)';
+    invH += `<div class="inv-row">
+      <span class="inv-name">${i.name}</span>
+      <span class="inv-stock" style="color:${color}">${i.stock}${i.unit}</span>
+      <div class="inv-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div></div>
+    </div>`;
+  });
+  document.getElementById('inv-alert-body').innerHTML = invH;
+
+  // Menu sales
+  let menuH = '';
+  const totalMenuSales = store.menuSales.reduce((a,m) => a+m.sales, 0);
+  store.menuSales.forEach(m => {
+    const pct = Math.round(m.sales / totalMenuSales * 100);
+    menuH += `<div class="summary-row">
+      <span>${m.name}</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:0.72rem;color:var(--text3);">${m.count}件</span>
+        <span style="font-family:var(--mono);font-size:0.82rem;font-weight:700;">${yen(m.sales)}</span>
+        <span class="badge badge-gray">${pct}%</span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('menu-sales-body').innerHTML = menuH;
+}
+
+// ================================================================
+// SALES
+// ================================================================
+function renderSalesTable() {
+  const from = document.getElementById('filter-from').value;
+  const to = document.getElementById('filter-to').value;
+  let data = [...store.sales].sort((a,b) => b.date.localeCompare(a.date));
+  if(from) data = data.filter(s => s.date >= from);
+  if(to) data = data.filter(s => s.date <= to);
+
+  document.getElementById('sales-count-label').textContent = `${data.length}件`;
+  document.getElementById('sales-tbody').innerHTML = data.map(s =>
+    `<tr>
+      <td>${s.date}</td>
+      <td>${getDayName(s.date)}</td>
+      <td class="mono" style="color:var(--green);font-weight:700;">${yen(s.total)}</td>
+      <td>${s.customers}名</td>
+      <td class="mono">${s.customers > 0 ? yen(Math.round(s.total/s.customers)) : '—'}</td>
+      <td class="mono">${yen(s.lunch)}</td>
+      <td class="mono">${yen(s.dinner)}</td>
+      <td>${s.staff}</td>
+      <td style="color:var(--text3);font-size:0.75rem;">${s.memo || '—'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteSales(${s.id})">削除</button></td>
+    </tr>`
+  ).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:20px;">データなし</td></tr>';
+}
+
+function deleteSales(id) {
+  if(!confirm('この記録を削除しますか？')) return;
+  store.sales = store.sales.filter(s => s.id !== id);
+  renderSalesTable();
+  showToast('削除しました', 'info');
+}
+
+// ================================================================
+// REPORT
+// ================================================================
+function renderReport() {
+  const monthlySales = {};
+  store.sales.forEach(s => {
+    const ym = s.date.slice(0,7);
+    if(!monthlySales[ym]) monthlySales[ym] = 0;
+    monthlySales[ym] += s.total;
+  });
+
+  const months = Object.keys(monthlySales).sort();
+  const thisMonth = store.sales.filter(s => s.date.startsWith('2026-03'));
+  const totalM = thisMonth.reduce((a,s) => a+s.total, 0);
+  const totalCustomers = thisMonth.reduce((a,s) => a+s.customers, 0);
+  const avgDay = thisMonth.length > 0 ? Math.round(totalM / thisMonth.length) : 0;
+  const avgPerCustomer = totalCustomers > 0 ? Math.round(totalM / totalCustomers) : 0;
+  const laborCost = store.staff.reduce((a,s) => a+s.wage*s.hours, 0);
+  const foodCost = Math.round(totalM * 0.32);
+  const rentCost = 420000;
+  const otherCost = 150000;
+  const profit = totalM - laborCost - foodCost - rentCost - otherCost;
+
+  document.getElementById('report-kpi').innerHTML = `
+    <div class="kpi-card" style="--kpi-color:var(--green);">
+      <div class="kpi-label">月間売上</div>
+      <div class="kpi-value">${yen(totalM)}</div>
+      <div class="kpi-sub">今月（3月）16日分</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--blue);">
+      <div class="kpi-label">月間客数</div>
+      <div class="kpi-value">${fmt(totalCustomers)}<span style="font-size:0.8rem;font-weight:400;">名</span></div>
+      <div class="kpi-sub">平均客単価: ${yen(avgPerCustomer)}</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--amber);">
+      <div class="kpi-label">日平均売上</div>
+      <div class="kpi-value" style="font-size:1.2rem;">${yen(avgDay)}</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:${profit > 0 ? 'var(--green)' : 'var(--red)'};">
+      <div class="kpi-label">営業利益（概算）</div>
+      <div class="kpi-value" style="font-size:1.2rem;color:${profit > 0 ? 'var(--green)' : 'var(--red)'};">${yen(profit)}</div>
+      <div class="kpi-sub">利益率: ${(profit/totalM*100).toFixed(1)}%</div>
+    </div>
+  `;
+
+  // Monthly chart
+  const chartMonths = ['2026-01','2026-02','2026-03'];
+  const chartData = [4120000, 3850000, totalM];
+  const maxM = Math.max(...chartData);
+  document.getElementById('monthly-chart').innerHTML = chartData.map((v,i) => {
+    const h = Math.round(v/maxM*100);
+    const isNow = i === chartData.length-1;
+    return `<div class="mini-bar" style="height:${h}%;${isNow?'background:var(--accent);opacity:1':''};" title="${chartMonths[i]}: ${yen(v)}"></div>`;
+  }).join('');
+  document.getElementById('monthly-labels').innerHTML = chartMonths.map(m => `<div class="chart-label">${m.slice(5)}月</div>`).join('');
+
+  // Cost breakdown
+  document.getElementById('cost-breakdown').innerHTML = `
+    <div class="summary-row"><span>売上</span><span style="font-weight:700;color:var(--green);">${yen(totalM)}</span></div>
+    <div class="summary-row"><span>食材費 (${Math.round(foodCost/totalM*100)}%)</span><span style="color:var(--red);">- ${yen(foodCost)}</span></div>
+    <div class="summary-row"><span>人件費 (${(laborCost/totalM*100).toFixed(1)}%)</span><span style="color:var(--red);">- ${yen(laborCost)}</span></div>
+    <div class="summary-row"><span>家賃</span><span style="color:var(--red);">- ${yen(rentCost)}</span></div>
+    <div class="summary-row"><span>その他経費</span><span style="color:var(--red);">- ${yen(otherCost)}</span></div>
+    <div class="summary-row total"><span>営業利益</span><span>${yen(profit)}</span></div>
+  `;
+}
+
+// ================================================================
+// SHIFT
+// ================================================================
+let shiftWeekOffset = 0;
+
+function getShiftWeekDates() {
+  const d = new Date('2026-03-16');
+  d.setDate(d.getDate() + shiftWeekOffset * 7);
+  return getWeekDates(d.toISOString().slice(0,10));
+}
+
+function renderShift() {
+  const dates = getShiftWeekDates();
+  const start = dates[0], end = dates[6];
+  document.getElementById('shift-week-label').textContent = `${start.slice(5)} 〜 ${end.slice(5)}`;
+
+  const dayLabelColors = ['color:var(--red)','','','','','','color:var(--blue)'];
+  let gridH = '<div class="shift-grid">';
+  gridH += '<div class="shift-header"></div>';
+  dates.forEach((d,i) => {
+    const isToday = d === today;
+    gridH += `<div class="shift-header" style="${dayLabelColors[i]};${isToday?'color:var(--accent);':''}">
+      <div>${['月','火','水','木','金','土','日'][i]}</div>
+      <div style="font-size:0.6rem;">${d.slice(8)}</div>
+    </div>`;
+  });
+
+  store.staff.filter(s => s.active).forEach(st => {
+    const initials = st.name[0];
+    gridH += `<div class="shift-name"><div class="avatar" style="background:${avatarColor(st.name)};color:#fff;width:22px;height:22px;font-size:0.6rem;">${initials}</div><span style="font-size:0.75rem;">${st.name.split(' ')[0]}</span></div>`;
+    dates.forEach(d => {
+      const sh = store.shifts.find(s => s.staffId === st.id && s.date === d);
+      if(sh) {
+        const labelMap = { morning:'AM', evening:'PM', full:'ALL', off:'OFF' };
+        gridH += `<div class="shift-cell ${sh.type}" onclick="editShiftCell(${st.id},'${d}')">${labelMap[sh.type]}</div>`;
+      } else {
+        gridH += `<div class="shift-cell off" onclick="editShiftCell(${st.id},'${d}')">—</div>`;
+      }
+    });
+  });
+  gridH += '</div>';
+  document.getElementById('shift-grid-wrapper').innerHTML = gridH;
+
+  // Summary
+  const activeStaff = store.staff.filter(s => s.active);
+  let sumH = '';
+  activeStaff.forEach(st => {
+    const weekShifts = store.shifts.filter(s => s.staffId === st.id && dates.includes(s.date) && s.type !== 'off');
+    const totalHrs = weekShifts.reduce((a,s) => {
+      if(!s.start || !s.end) return a;
+      const [sh,sm] = s.start.split(':').map(Number);
+      const [eh,em] = s.end.split(':').map(Number);
+      return a + (eh*60+em - sh*60-sm) / 60;
+    }, 0);
+    const weekCost = Math.round(totalHrs * st.wage);
+    sumH += `<div class="summary-row">
+      <span>${st.name}</span>
+      <span>
+        <span style="color:var(--text3);font-size:0.72rem;">${totalHrs.toFixed(1)}h</span>
+        <span style="font-family:var(--mono);margin-left:8px;">${yen(weekCost)}</span>
+      </span>
+    </div>`;
+  });
+  document.getElementById('shift-summary-body').innerHTML = sumH;
+}
+
+function prevWeek() { shiftWeekOffset--; renderShift(); }
+function nextWeek() { shiftWeekOffset++; renderShift(); }
+
+function editShiftCell(staffId, date) {
+  const existing = store.shifts.find(s => s.staffId === staffId && s.date === date);
+  openShiftModal(staffId, date, existing);
+}
+
+// ================================================================
+// TIMECARD
+// ================================================================
+function renderTimecard() {
+  populateStaffSelect('tc-staff');
+  const data = [...store.timecards].sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('timecard-tbody').innerHTML = data.map(tc => {
+    const st = getStaff(tc.staffId);
+    if(!st) return '';
+    let hrs = 0, cost = '—';
+    if(tc.clockIn && tc.clockOut) {
+      const [ih,im] = tc.clockIn.split(':').map(Number);
+      const [oh,om] = tc.clockOut.split(':').map(Number);
+      hrs = ((oh*60+om) - (ih*60+im)) / 60;
+      cost = yen(Math.round(hrs * st.wage));
+    }
+    const outDisplay = tc.clockOut || '<span class="badge badge-green">勤務中</span>';
+    return `<tr>
+      <td>${tc.date}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="avatar" style="background:${avatarColor(st.name)};color:#fff;">${st.name[0]}</div>
+          ${st.name}
+        </div>
+      </td>
+      <td class="mono">${tc.clockIn || '—'}</td>
+      <td class="mono">${outDisplay}</td>
+      <td class="mono">${tc.clockOut ? hrs.toFixed(1) + 'h' : '—'}</td>
+      <td class="mono">${yen(st.wage)}</td>
+      <td class="mono" style="color:var(--green);font-weight:700;">${cost}</td>
+    </tr>`;
+  }).join('');
+}
+
+function clockIn() {
+  const staffId = parseInt(document.getElementById('tc-staff').value);
+  const existing = store.timecards.find(t => t.staffId === staffId && t.date === today && !t.clockOut);
+  if(existing) { showToast('すでに出勤済みです', 'error'); return; }
+  const now = new Date();
+  store.timecards.push({ id: store.nextId++, staffId, date: today, clockIn: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`, clockOut: null });
+  renderTimecard();
+  const st = getStaff(staffId);
+  showToast(`${st.name} 出勤しました`, 'success');
+}
+
+function clockOut() {
+  const staffId = parseInt(document.getElementById('tc-staff').value);
+  const tc = store.timecards.find(t => t.staffId === staffId && t.date === today && !t.clockOut);
+  if(!tc) { showToast('出勤記録が見つかりません', 'error'); return; }
+  const now = new Date();
+  tc.clockOut = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  renderTimecard();
+  const st = getStaff(staffId);
+  showToast(`${st.name} 退勤しました`, 'success');
+}
+
+// ================================================================
+// INVENTORY
+// ================================================================
+function renderInventory() {
+  populateSelect('usage-item', store.inventory.map(i => ({ value:i.id, label:`${i.name} (在庫:${i.stock}${i.unit})` })));
+  document.getElementById('usage-date').value = today;
+
+  const alerts = store.inventory.filter(i => i.stock <= i.reorderAt);
+  let alertH = '';
+  if(alerts.length > 0) alertH = `<div class="alert alert-red">🔴 要発注アイテム ${alerts.length}件: ${alerts.map(i=>i.name).join('、')}</div>`;
+  document.getElementById('inv-alerts-area').innerHTML = alertH;
+  document.getElementById('inv-badge').textContent = alerts.length;
+
+  const cats = [...new Set(store.inventory.map(i => i.cat))];
+  let listH = '';
+  cats.forEach(cat => {
+    listH += `<div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text3);margin:8px 0 4px;">${cat}</div>`;
+    store.inventory.filter(i => i.cat === cat).forEach(item => {
+      const pct = Math.min((item.stock / Math.max(item.reorderAt * 2, 1)) * 100, 100);
+      const isLow = item.stock <= item.reorderAt;
+      const barColor = isLow ? 'var(--red)' : pct >= 80 ? 'var(--green)' : 'var(--amber)';
+      listH += `<div class="inv-row">
+        <span class="inv-name">${item.name}</span>
+        <span class="inv-stock" style="color:${isLow?'var(--red)':'var(--text)'}">
+          ${item.stock}${item.unit}
+          ${isLow ? '<span class="badge badge-red" style="margin-left:4px;">要発注</span>' : ''}
+        </span>
+        <div class="inv-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor}"></div></div></div>
+        <div class="inv-actions">
+          <button class="btn btn-outline btn-sm" onclick="adjustInv(${item.id}, 1)" title="+1">＋</button>
+          <button class="btn btn-outline btn-sm" onclick="adjustInv(${item.id}, -1)" title="-1">−</button>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('inventory-list').innerHTML = listH;
+}
+
+function adjustInv(id, delta) {
+  const item = getInv(id);
+  if(!item) return;
+  item.stock = Math.max(0, item.stock + delta);
+  item.lastUpdated = today;
+  renderInventory();
+}
+
+function recordUsage() {
+  const itemId = parseInt(document.getElementById('usage-item').value);
+  const amount = parseFloat(document.getElementById('usage-amount').value);
+  if(!amount || amount <= 0) { showToast('使用量を入力してください', 'error'); return; }
+  const item = getInv(itemId);
+  if(!item) return;
+  item.stock = Math.max(0, item.stock - amount);
+  item.lastUpdated = today;
+  document.getElementById('usage-amount').value = '';
+  document.getElementById('usage-memo').value = '';
+  renderInventory();
+  showToast(`${item.name} の使用量を記録しました`, 'success');
+}
+
+// ================================================================
+// ORDER
+// ================================================================
+function renderOrder() {
+  populateSelect('ord-item', store.inventory.map(i => ({ value:i.id, label:i.name })));
+  document.getElementById('ord-delivery').value = today;
+
+  const statusMap = { pending:'<span class="badge badge-amber">未発注</span>', ordered:'<span class="badge badge-blue">発注済</span>', delivered:'<span class="badge badge-green">納品済</span>' };
+  let ordH = '';
+  if(store.orders.length === 0) ordH = '<div class="empty">発注記録なし</div>';
+  else store.orders.sort((a,b) => b.ordered.localeCompare(a.ordered)).forEach(o => {
+    const item = getInv(o.itemId);
+    ordH += `<div class="summary-row">
+      <div>
+        <div style="font-weight:700;font-size:0.85rem;">${item ? item.name : '—'} ${o.qty}${o.unit}</div>
+        <div style="font-size:0.72rem;color:var(--text3);">${o.supplier} • 納品: ${o.delivery}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        ${statusMap[o.status]}
+        ${o.status !== 'delivered' ? `<button class="btn btn-success btn-sm" onclick="markDelivered(${o.id})">納品済</button>` : ''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('order-list-body').innerHTML = ordH;
+
+  // Reorder suggestions
+  const lowItems = store.inventory.filter(i => i.stock <= i.reorderAt);
+  let sugH = '';
+  if(lowItems.length === 0) sugH = '<div class="empty">現在発注が必要な食材はありません</div>';
+  else lowItems.forEach(i => {
+    sugH += `<div class="summary-row">
+      <div>
+        <span style="font-weight:700;">${i.name}</span>
+        <span style="font-size:0.72rem;color:var(--red);margin-left:8px;">残 ${i.stock}${i.unit} (発注点: ${i.reorderAt}${i.unit})</span>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="quickOrder(${i.id})">発注</button>
+    </div>`;
+  });
+  document.getElementById('reorder-suggestion').innerHTML = sugH;
+}
+
+function markDelivered(id) {
+  const o = store.orders.find(x => x.id === id);
+  if(!o) return;
+  o.status = 'delivered';
+  const item = getInv(o.itemId);
+  if(item) { item.stock += o.qty; item.lastUpdated = today; }
+  renderOrder();
+  showToast('納品済みに更新しました', 'success');
+}
+
+function quickOrder(itemId) {
+  document.getElementById('ord-item').value = itemId;
+  openOrderModal();
+}
+
+// ================================================================
+// STAFF
+// ================================================================
+function renderStaff() {
+  const roleColors = { '店長':'badge-accent','副店長':'badge-amber','社員':'badge-blue','アルバイト':'badge-gray','パート':'badge-gray' };
+  document.getElementById('staff-tbody').innerHTML = store.staff.map(st =>
+    `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="avatar" style="background:${avatarColor(st.name)};color:#fff;">${st.name[0]}</div>
+          <span style="font-weight:600;">${st.name}</span>
+        </div>
+      </td>
+      <td><span class="badge ${roleColors[st.role]||'badge-gray'}">${st.role}</span></td>
+      <td>${st.type}</td>
+      <td class="mono">${yen(st.wage)}/h</td>
+      <td class="mono">${st.hours}h</td>
+      <td style="color:var(--text3);font-size:0.78rem;">${st.phone}</td>
+      <td><span class="badge ${st.active ? 'badge-green' : 'badge-gray'}">${st.active ? '在籍' : '退職'}</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="toggleStaffActive(${st.id})">${st.active ? '退職' : '復帰'}</button>
+      </td>
+    </tr>`
+  ).join('');
+
+  const totalCost = store.staff.filter(s=>s.active).reduce((a,s) => a+s.wage*s.hours, 0);
+  const monthlySales = store.sales.filter(s=>s.date.startsWith('2026-03')).reduce((a,s)=>a+s.total,0);
+  document.getElementById('staff-cost-body').innerHTML = `
+    <div class="summary-row"><span>人件費合計（今月）</span><span style="font-weight:700;font-family:var(--mono);">${yen(totalCost)}</span></div>
+    <div class="summary-row"><span>売上に対する人件費率</span><span style="font-weight:700;color:${totalCost/monthlySales <= 0.3 ? 'var(--green)':'var(--red)'};">${(totalCost/monthlySales*100).toFixed(1)}%</span></div>
+    <div class="summary-row"><span>目標人件費率</span><span style="color:var(--text3);">30%以下</span></div>
+  `;
+
+  let hoursH = '';
+  store.staff.filter(s=>s.active).sort((a,b) => b.hours-a.hours).forEach(st => {
+    const cost = st.wage * st.hours;
+    const maxH = Math.max(...store.staff.map(s=>s.hours));
+    const pct = Math.round(st.hours/maxH*100);
+    hoursH += `<div class="summary-row">
+      <span>${st.name}</span>
+      <div style="display:flex;align-items:center;gap:8px;min-width:180px;">
+        <div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:${pct}%;background:${avatarColor(st.name)};"></div></div>
+        <span class="mono" style="font-size:0.78rem;">${st.hours}h</span>
+        <span class="mono" style="font-size:0.78rem;color:var(--text3);">${yen(cost)}</span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('staff-hours-body').innerHTML = hoursH;
+}
+
+function toggleStaffActive(id) {
+  const st = getStaff(id);
+  if(!st) return;
+  st.active = !st.active;
+  renderStaff();
+  showToast(`${st.name} を${st.active ? '在籍' : '退職'}に変更しました`, 'info');
+}
+
+// ================================================================
+// MODALS
+// ================================================================
+function openSalesModal() {
+  populateStaffSelect('s-staff');
+  document.getElementById('s-date').value = today;
+  document.getElementById('s-total').value = '';
+  document.getElementById('s-customers').value = '';
+  document.getElementById('s-lunch').value = '';
+  document.getElementById('s-dinner').value = '';
+  document.getElementById('s-cash').value = '';
+  document.getElementById('s-card').value = '';
+  document.getElementById('s-other').value = '';
+  document.getElementById('s-memo').value = '';
+  openModal('modal-sales');
+}
+
+function saveSales() {
+  const date = document.getElementById('s-date').value;
+  const total = parseInt(document.getElementById('s-total').value) || 0;
+  const customers = parseInt(document.getElementById('s-customers').value) || 0;
+  if(!date || !total) { showToast('日付と売上を入力してください', 'error'); return; }
+  store.sales.push({
+    id: store.nextId++, date, total, customers,
+    lunch: parseInt(document.getElementById('s-lunch').value) || 0,
+    dinner: parseInt(document.getElementById('s-dinner').value) || 0,
+    cash: parseInt(document.getElementById('s-cash').value) || 0,
+    card: parseInt(document.getElementById('s-card').value) || 0,
+    other: parseInt(document.getElementById('s-other').value) || 0,
+    staff: document.getElementById('s-staff').options[document.getElementById('s-staff').selectedIndex]?.text || '',
+    memo: document.getElementById('s-memo').value,
+  });
+  closeAllModals();
+  showToast('売上を保存しました', 'success');
+  if(currentPage === 'sales') renderSalesTable();
+  else renderDashboard();
+}
+
+function openShiftModal(staffId, date, existing) {
+  populateStaffSelect('sh-staff');
+  if(staffId) document.getElementById('sh-staff').value = staffId;
+  document.getElementById('sh-date').value = date || today;
+  if(existing) {
+    document.getElementById('sh-type').value = existing.type;
+    document.getElementById('sh-start').value = existing.start || '10:00';
+    document.getElementById('sh-end').value = existing.end || '15:00';
+  }
+  openModal('modal-shift');
+}
+
+function saveShift() {
+  const staffId = parseInt(document.getElementById('sh-staff').value);
+  const date = document.getElementById('sh-date').value;
+  const type = document.getElementById('sh-type').value;
+  const start = document.getElementById('sh-start').value;
+  const end = document.getElementById('sh-end').value;
+  if(!staffId || !date) { showToast('スタッフと日付を入力してください', 'error'); return; }
+  const existing = store.shifts.find(s => s.staffId === staffId && s.date === date);
+  if(existing) {
+    existing.type = type; existing.start = start; existing.end = end;
+  } else {
+    store.shifts.push({ id: store.nextId++, staffId, date, type, start, end });
+  }
+  closeAllModals();
+  showToast('シフトを保存しました', 'success');
+  if(currentPage === 'shift') renderShift();
+}
+
+function openInvModal() {
+  document.getElementById('inv-name').value = '';
+  document.getElementById('inv-stock').value = '';
+  document.getElementById('inv-reorder').value = '';
+  document.getElementById('inv-price').value = '';
+  document.getElementById('inv-supplier').value = '';
+  openModal('modal-inv');
+}
+
+function saveInventory() {
+  const name = document.getElementById('inv-name').value.trim();
+  const stock = parseFloat(document.getElementById('inv-stock').value) || 0;
+  if(!name) { showToast('食材名を入力してください', 'error'); return; }
+  store.inventory.push({
+    id: store.nextId++, name,
+    cat: document.getElementById('inv-cat').value,
+    stock, unit: document.getElementById('inv-unit').value,
+    reorderAt: parseFloat(document.getElementById('inv-reorder').value) || 0,
+    price: parseInt(document.getElementById('inv-price').value) || 0,
+    supplier: document.getElementById('inv-supplier').value,
+    lastUpdated: today,
+  });
+  closeAllModals();
+  showToast('食材を追加しました', 'success');
+  renderInventory();
+}
+
+function openStaffModal() {
+  document.getElementById('st-name').value = '';
+  document.getElementById('st-wage').value = '';
+  document.getElementById('st-phone').value = '';
+  openModal('modal-staff');
+}
+
+function saveStaff() {
+  const name = document.getElementById('st-name').value.trim();
+  const wage = parseInt(document.getElementById('st-wage').value) || 0;
+  if(!name || !wage) { showToast('名前と時給を入力してください', 'error'); return; }
+  store.staff.push({
+    id: store.nextId++, name,
+    role: document.getElementById('st-role').value,
+    type: document.getElementById('st-type').value,
+    wage, hours: 0,
+    phone: document.getElementById('st-phone').value,
+    active: true,
+  });
+  closeAllModals();
+  showToast('スタッフを追加しました', 'success');
+  renderStaff();
+}
+
+function openOrderModal() {
+  populateSelect('ord-item', store.inventory.map(i => ({ value:i.id, label:i.name })));
+  document.getElementById('ord-qty').value = '';
+  document.getElementById('ord-supplier').value = '';
+  document.getElementById('ord-delivery').value = today;
+  openModal('modal-order');
+}
+
+function saveOrder() {
+  const itemId = parseInt(document.getElementById('ord-item').value);
+  const qty = parseFloat(document.getElementById('ord-qty').value) || 0;
+  if(!qty) { showToast('数量を入力してください', 'error'); return; }
+  const item = getInv(itemId);
+  store.orders.push({
+    id: store.nextId++, itemId, qty, unit: item ? item.unit : '',
+    supplier: document.getElementById('ord-supplier').value,
+    delivery: document.getElementById('ord-delivery').value,
+    status: 'pending', ordered: today,
+  });
+  closeAllModals();
+  showToast('発注を作成しました', 'success');
+  renderOrder();
+}
+
+// ================================================================
+// MODAL HELPERS
+// ================================================================
+function openModal(id) {
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+  document.getElementById('modal-overlay').style.display = 'flex';
+  document.getElementById(id).style.display = '';
+}
+
+function closeAllModals(event) {
+  if(event && event.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').style.display = 'none';
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+}
+
+function populateStaffSelect(id) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = store.staff.filter(s => s.active).map(s =>
+    `<option value="${s.id}">${s.name}</option>`
+  ).join('');
+}
+
+function populateSelect(id, items) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = items.map(i => `<option value="${i.value}">${i.label}</option>`).join('');
+}
+
+// ================================================================
+// TOAST
+// ================================================================
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  const icons = { success:'✓', error:'✕', info:'ℹ' };
+  el.innerHTML = `<span>${icons[type]||'•'}</span>${msg}`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+renderDashboard();
+</script>
+</body>
+</html>
